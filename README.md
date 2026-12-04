@@ -9,4 +9,4 @@ Semua dependensi dibundel bersama aplikasi; tidak ada permintaan ke CDN. Kebijak
 
 Gambar diekspor sebagai PNG (maksimal sisi 5000 piksel). Setiap halaman PDF dirender menjadi gambar ber-watermark dan disusun menjadi PDF baru, sehingga teks tidak lagi dapat dipilih, tautan/formulir/tanda tangan digital tidak dipertahankan. PDF asli tidak diubah. Pratinjau PDF maksimal sisi 2600 piksel. Watermark bukan jaminan pencegahan penyalahgunaan.
 
-Deploy ke GitHub Pages melalui workflow GitHub Actions. Tidak menyertakan dokumen pribadi dalam repositori.
+Deploy ke GitHub Pages dari folder `docs/` pada branch `main`. Setelah mengubah kode: `npm run build`, salin isi `dist/` ke `docs/`, lalu commit dan push. Tidak menyertakan dokumen pribadi dalam repositori.
