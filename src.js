@@ -6,12 +6,19 @@ pdfjs.GlobalWorkerOptions.workerSrc = worker;
 const $ = id => document.getElementById(id);
 let source = null, pdf = null, image = null, page = 1, generation = 0, loadGeneration = 0, busy = false;
 const status = text => { $('status').textContent = text; };
-const settings = () => ({ text: $('text').value.trim() + ($('date').checked ? ` · ${new Date().toLocaleDateString('id-ID')}` : ''), opacity: +$('opacity').value/100, size: +$('size').value/100, angle: +$('angle').value * Math.PI/180, color: $('color').value });
+const settings = () => ({ text: $('text').value.trim() + ($('date').checked ? ` · ${new Date().toLocaleDateString('id-ID')}` : ''), opacity: +$('opacity').value/100, size: +$('size').value/100, angle: +$('angle').value * Math.PI/180, color: $('color').value, density: +$('density').value });
 function mark(ctx,w,h){
  const s=settings(); if(!s.text.trim()) return;
- const fs=Math.max(12,Math.min(w,h)*s.size);ctx.save();ctx.globalAlpha=s.opacity;ctx.fillStyle=s.color;ctx.font=`600 ${fs}px Arial, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.translate(w/2,h/2);ctx.rotate(s.angle);
- const extent=Math.hypot(w,h), stepX=ctx.measureText(s.text).width+fs*3, stepY=fs*5;
- for(let y=-extent;y<=extent;y+=stepY)for(let x=-extent;x<=extent;x+=stepX)ctx.fillText(s.text,x+(Math.round(y/stepY)%2)*stepX/2,y);
+ let fs=Math.max(12,Math.min(w,h)*s.size);
+ ctx.save();ctx.globalAlpha=s.opacity;ctx.fillStyle=s.color;
+ ctx.font=`600 ${fs}px Arial, sans-serif`;
+ // Keep even long labels within a tile so multiple copies remain visible.
+ const maxTextWidth=Math.min(w,h)*0.65;
+ if(ctx.measureText(s.text).width>maxTextWidth){fs*=maxTextWidth/ctx.measureText(s.text).width;ctx.font=`600 ${fs}px Arial, sans-serif`;}
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.translate(w/2,h/2);ctx.rotate(s.angle);
+ const extent=Math.hypot(w,h), stepX=ctx.measureText(s.text).width+Math.min(w,h)*0.06, stepY=Math.min(w,h)/s.density;
+ const rows=Math.ceil(extent/stepY), columns=Math.ceil(extent/stepX);
+ for(let row=-rows;row<=rows;row++)for(let column=-columns;column<=columns;column++)ctx.fillText(s.text,column*stepX+(Math.abs(row)%2)*stepX/2,row*stepY);
  ctx.restore();
 }
 async function baseCanvas(number=page){
@@ -30,7 +37,7 @@ async function load(file){if(!file||busy)return;clear();const token=++loadGenera
 $('file').addEventListener('change',e=>load(e.target.files[0]));$('clear').onclick=clear;
 $('drop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click();}});
 for(const event of ['dragover','dragleave','drop'])$('drop').addEventListener(event,e=>{e.preventDefault();$('drop').classList.toggle('drag',event==='dragover');if(event==='drop')load(e.dataTransfer.files[0]);});
-for(const id of ['text','opacity','size','angle','color','date'])$(id).addEventListener('input',()=>{$('opacityValue').value=`${$('opacity').value}%`;$('sizeValue').value=+$('size').value<3?'Kecil':+$('size').value>5?'Besar':'Sedang';render();});
+for(const id of ['text','opacity','size','angle','color','date','density'])$(id).addEventListener('input',()=>{$('opacityValue').value=`${$('opacity').value}%`;$('sizeValue').value=+$('size').value<3?'Kecil':+$('size').value>5?'Besar':'Sedang';render();});
 document.querySelectorAll('[data-text]').forEach(b=>b.onclick=()=>{$('text').value=b.dataset.text;render();});
 $('prev').onclick=()=>{if(page>1){page--;render();}};$('next').onclick=()=>{if(pdf&&page<pdf.numPages){page++;render();}};
 const blobOf=c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Gagal membuat gambar.')),'image/png'));
