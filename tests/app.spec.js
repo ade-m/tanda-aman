@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 test('gambar dan PDF diproses lokal, ekspor valid, hapus dan seluler',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));const requests=[];page.on('request',r=>requests.push(r));
- await page.goto('/');
+ await page.goto('/');await expect(page.locator('#readerPanel')).toBeHidden();
  const png=await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=900;c.height=600;const x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,900,600);x.fillStyle='black';x.fillText('DOKUMEN UJI SINTETIS',100,100);return c.toDataURL().split(',')[1]});
  await page.locator('#file').setInputFiles({name:'contoh.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
  await expect(page.locator('#canvas')).toBeVisible();await expect(page.locator('#status')).toContainText('Siap');
@@ -23,9 +23,9 @@ test('steganografi UTF-8 tetap terbaca dari PNG unduhan dan mode hitam putih',as
  await page.locator('#outputMode').selectOption('grayscale');await expect.poll(()=>page.locator('#canvas').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=0;i<d.length;i+=4)if(d[i]!==d[i+1]||d[i]!==d[i+2])return false;return true;})).toBe(true);
  await page.locator('#stegoEnabled').check();const message='Untuk PT Contoh · 私密 🔒 <script>alert(1)</script>';await page.locator('#stegoMessage').fill(message);
  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#download').click()]);
- const fs=await import('node:fs/promises');const downloaded=await fs.readFile(await download.path());await page.locator('#readFile').setInputFiles({name:'hasil.png',mimeType:'image/png',buffer:downloaded});await expect(page.locator('#readResult')).toHaveText(message);expect(await page.locator('#readResult script').count()).toBe(0);
+ await page.getByRole('tab',{name:'Baca pesan tersembunyi'}).click();await expect(page.locator('#watermarkPanel')).toBeHidden();const fs=await import('node:fs/promises');const downloaded=await fs.readFile(await download.path());await page.locator('#readFile').setInputFiles({name:'hasil.png',mimeType:'image/png',buffer:downloaded});await expect(page.locator('#readResult')).toHaveText(message);expect(await page.locator('#readResult script').count()).toBe(0);
  await page.locator('#clearRead').click();await expect(page.locator('#readResult')).toBeHidden();
  await page.locator('#readFile').setInputFiles({name:'gagal.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});await expect(page.locator('#readStatus')).toContainText('Tidak ditemukan');
- const doc=await PDFDocument.create();doc.addPage([400,600]);await page.locator('#file').setInputFiles({name:'contoh.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())});await expect(page.locator('#status')).toContainText('Siap');await expect(page.locator('#stegoEnabled')).toBeDisabled();await expect(page.locator('#stegoHint')).toContainText('PDF tetap mendapat watermark visual');
+ await page.getByRole('tab',{name:'Buat watermark'}).click();await expect(page.locator('#readerPanel')).toBeHidden();const doc=await PDFDocument.create();doc.addPage([400,600]);await page.locator('#file').setInputFiles({name:'contoh.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())});await expect(page.locator('#status')).toContainText('Siap');await expect(page.locator('#stegoEnabled')).toBeDisabled();await expect(page.locator('#stegoHint')).toContainText('PDF tetap mendapat watermark visual');
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();expect(errors).toEqual([]);
 });

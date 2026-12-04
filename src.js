@@ -71,3 +71,16 @@ $('readFile').addEventListener('change',async e=>{
  try{bitmap=await createImageBitmap(file);if(token!==readGeneration)return;if(bitmap.width*bitmap.height>60000000)throw Error('Resolusi gambar terlalu besar. Maksimal 60 megapiksel.');const c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;const ctx=c.getContext('2d');ctx.drawImage(bitmap,0,0);const message=extractMessage(ctx.getImageData(0,0,c.width,c.height));$('readStatus').textContent=message===null?'Tidak ditemukan pesan Tanda Aman. Pesan mungkin tidak ada atau sudah hilang setelah gambar diubah.':'Pesan ditemukan. Pesan ini tidak memverifikasi identitas pengirim.';if(message!==null){$('readResult').textContent=message;$('readResult').hidden=false;}}
  catch(e){if(token===readGeneration)$('readStatus').textContent=e.message?.startsWith('Pesan')||e.message?.startsWith('Resolusi')?e.message:'PNG tidak dapat diperiksa.';}finally{bitmap?.close();}
 });
+
+const toolTabs=[$('watermarkTab'),$('readerTab')];
+function selectToolTab(tab){
+ for(const item of toolTabs){const active=item===tab;item.setAttribute('aria-selected',String(active));item.tabIndex=active?0:-1;$(item.getAttribute('aria-controls')).hidden=!active;}
+}
+for(const tab of toolTabs){
+ tab.addEventListener('click',()=>selectToolTab(tab));
+ tab.addEventListener('keydown',e=>{
+ if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();
+ const index=e.key==='Home'?0:e.key==='End'?toolTabs.length-1:(toolTabs.indexOf(tab)+(e.key==='ArrowRight'?1:-1)+toolTabs.length)%toolTabs.length;
+ selectToolTab(toolTabs[index]);toolTabs[index].focus();
+ });
+}
